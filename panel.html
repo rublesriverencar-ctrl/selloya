@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f2430">
+<meta name="robots" content="noindex">
+<title>Panel del vendedor · SelloYa</title>
+<style>
+  :root {
+    --tinta: #1f2430;
+    --suave: #5d6475;
+    --fondo: #f7f3ec;
+    --papel: #ffffff;
+    --sello: #e4533d;
+    --sello-claro: #fde6e1;
+    --premio: #23936a;
+    --premio-claro: #dff3ea;
+    --borde: #e5dfd4;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--fondo); color: var(--tinta);
+    min-height: 100vh; display: flex; justify-content: center;
+    padding: 16px 14px 40px;
+  }
+  main { width: 100%; max-width: 520px; }
+  .barra { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; font-size: 14px; color: var(--suave); }
+  .barra b { color: var(--tinta); }
+  .barra b span { color: var(--sello); }
+  .barra button { width: auto; margin: 0; padding: 8px 14px; font-size: 14px; background: transparent; color: var(--tinta); border: 1.5px solid var(--borde); }
+  .caja { background: var(--papel); border: 1px solid var(--borde); border-radius: 18px; padding: 22px 20px; margin-bottom: 14px; }
+  h1 { font-size: 24px; margin: 0 0 4px; line-height: 1.2; }
+  h2 { font-size: 19px; margin: 0 0 12px; }
+  .sub { color: var(--suave); margin: 0 0 16px; font-size: 15px; line-height: 1.45; }
+  label { display: block; font-size: 14px; font-weight: 600; margin: 14px 0 6px; }
+  input {
+    width: 100%; font-size: 18px; padding: 13px 14px;
+    border: 1.5px solid var(--borde); border-radius: 12px; background: #fff; color: var(--tinta);
+  }
+  input:focus { outline: none; border-color: var(--tinta); }
+  button {
+    width: 100%; margin-top: 14px; font-size: 17px; font-weight: 700;
+    padding: 15px; border: 0; border-radius: 14px; cursor: pointer;
+    background: var(--tinta); color: #fff;
+  }
+  button:disabled { opacity: .5; cursor: default; }
+  button.sello-btn { background: var(--sello); }
+  button.premio-btn { background: var(--premio); }
+  button.claro { background: transparent; color: var(--tinta); border: 1.5px solid var(--borde); }
+  .fila { display: flex; gap: 10px; }
+  .fila input { flex: 1; }
+  .fila button { width: auto; margin-top: 0; padding: 0 20px; }
+  .msg { display: none; margin-top: 14px; padding: 12px 14px; border-radius: 12px; font-size: 15px; line-height: 1.45; }
+  .msg.visible { display: block; }
+  .msg.error { background: var(--sello-claro); color: #9b2c1c; }
+  .msg.ok { background: var(--premio-claro); color: #145c42; }
+  .msg.info { background: #fff4d6; color: #7a5a00; }
+  #lector { margin-top: 12px; border-radius: 14px; overflow: hidden; }
+  #lector video { border-radius: 14px; }
+  .resultado { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--borde); }
+  .resultado button { width: auto; margin: 0; padding: 10px 16px; font-size: 15px; }
+  .sellos { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 14px 0 8px; }
+  .s {
+    aspect-ratio: 1; border-radius: 50%; border: 2px dashed var(--borde);
+    display: flex; align-items: center; justify-content: center; font-weight: 700; color: #b9ae9c;
+  }
+  .s.lleno { border: 2px solid var(--sello); background: var(--sello-claro); color: var(--sello); transform: rotate(-8deg); }
+  .s svg { width: 56%; height: 56%; }
+  .cuenta { text-align: center; font-size: 17px; margin: 4px 0 0; }
+  .cuenta b { font-size: 21px; }
+  .aviso { text-align: center; font-size: 14px; color: var(--suave); margin: 6px 0 0; }
+  .premio { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--premio-claro); color: #145c42; font-size: 15px; line-height: 1.45; }
+  .premio b { color: var(--premio); }
+  .oculto { display: none !important; }
+  @media (min-width: 720px) {
+    body { padding: 40px 32px 64px; }
+    main { max-width: 640px; }
+    .barra { font-size: 16px; }
+    .caja { padding: 30px 34px; border-radius: 22px; }
+    h1 { font-size: 30px; }
+    h2 { font-size: 22px; }
+    .sub, .msg, .premio { font-size: 17px; }
+    label { font-size: 16px; }
+    input { font-size: 20px; }
+    button { font-size: 19px; padding: 17px; }
+    .cuenta { font-size: 19px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="barra">
+    <b>Sello<span>Ya</span> · Panel</b>
+    <span id="quien"></span>
+    <button id="btn-salir" class="oculto" type="button">Salir</button>
+  </div>
+
+  <div id="cargando" class="caja sub">Cargando…</div>
+
+  <!-- Iniciar sesión -->
+  <section id="login" class="caja oculto">
+    <h1>Panel del vendedor</h1>
+    <p class="sub">Entra con el correo y la contraseña que te dio el dueño del negocio.</p>
+    <form id="form-login" novalidate>
+      <label for="correo">Correo</label>
+      <input id="correo" type="email" autocomplete="username" placeholder="tucorreo@ejemplo.com">
+      <label for="clave">Contraseña</label>
+      <input id="clave" type="password" autocomplete="current-password">
+      <button id="btn-entrar" type="submit">Entrar</button>
+      <div id="login-msg" class="msg error" role="alert"></div>
+    </form>
+  </section>
+
+  <!-- Cuenta sin permiso -->
+  <section id="sin-permiso" class="caja oculto">
+    <h1>Tu cuenta no tiene permiso</h1>
+    <p class="sub">Entraste bien, pero tu cuenta todavía no está autorizada como vendedor de ningún negocio. Pide al dueño que te agregue.</p>
+  </section>
+
+  <!-- Buscar cliente -->
+  <section id="buscar" class="caja oculto">
+    <h2>Atender a un cliente</h2>
+    <button id="btn-camara" type="button">Escanear el QR del cliente</button>
+    <div id="lector"></div>
+    <button id="btn-parar" class="claro oculto" type="button">Cerrar la cámara</button>
+    <label for="texto">O escribe su DNI o celular</label>
+    <form id="form-buscar" class="fila" novalidate>
+      <input id="texto" type="text" inputmode="numeric" autocomplete="off" placeholder="DNI o celular">
+      <button type="submit">Buscar</button>
+    </form>
+    <div id="resultados"></div>
+    <div id="buscar-msg" class="msg" role="alert"></div>
+  </section>
+
+  <!-- Cliente -->
+  <section id="cliente" class="oculto">
+    <div class="caja">
+      <h1 id="c-nombre"></h1>
+      <div class="sellos" id="c-sellos" aria-hidden="true"></div>
+      <p class="cuenta" id="c-cuenta"></p>
+      <p class="aviso" id="c-hoy"></p>
+      <div id="c-premios"></div>
+      <div id="c-msg" class="msg" role="alert"></div>
+    </div>
+
+    <div class="caja" id="caja-sello">
+      <h2>Poner sello</h2>
+      <p class="sub" id="c-regla"></p>
+      <form id="form-sello" novalidate>
+        <label for="monto">Monto de la compra (S/)</label>
+        <input id="monto" type="text" inputmode="decimal" autocomplete="off" placeholder="Ej.: 65.50">
+        <button id="btn-sello" class="sello-btn" type="submit">Poner sello</button>
+      </form>
+    </div>
+
+    <div class="caja oculto" id="caja-premio">
+      <h2>Entregar productos del premio</h2>
+      <p class="sub" id="c-premio-texto"></p>
+      <form id="form-premio" novalidate>
+        <label for="cantidad">¿Cuántos productos a precio mayorista se lleva hoy?</label>
+        <input id="cantidad" type="text" inputmode="numeric" autocomplete="off" placeholder="Ej.: 3">
+        <button id="btn-premio" class="premio-btn" type="submit">Descontar del premio</button>
+      </form>
+    </div>
+
+    <button id="btn-otro" class="claro" type="button">Atender a otro cliente</button>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+  // ===== Configuración =====
+  const SUPABASE_URL = 'https://rapxurqombfzcxeckrtd.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_e6wVfOhJnQuJiXMVatZNGg_kXqsGHc-'; // clave pública
+  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  const $ = (id) => document.getElementById(id);
+  const PANTALLAS = ['cargando', 'login', 'sin-permiso', 'buscar', 'cliente'];
+  const ICONO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  let tokenActual = null;
+  let datosActuales = null;
+  let camara = null;
+
+  function mostrar(...ids) { for (const p of PANTALLAS) $(p).classList.toggle('oculto', !ids.includes(p)); }
+  function aviso(caja, texto, tipo) {
+    const el = $(caja);
+    el.textContent = texto || '';
+    el.className = 'msg' + (texto ? ' visible ' + (tipo || 'error') : '');
+  }
+  function mensaje(err) {
+    const m = (err && err.message) || '';
+    if (/Invalid login credentials/i.test(m)) return 'Correo o contraseña incorrectos.';
+    if (/Email not confirmed/i.test(m)) return 'Tu correo todavía no está confirmado.';
+    if (/fetch|network|Failed/i.test(m)) return 'No hay conexión. Revisa el internet e inténtalo otra vez.';
+    if (/No autorizado/i.test(m)) return 'Tu cuenta no tiene permiso para esto.';
+    return m || 'Algo salió mal. Inténtalo otra vez.';
+  }
+  function extraerToken(texto) {
+    const m = String(texto || '').match(/[0-9a-f]{32}/i);
+    return m ? m[0].toLowerCase() : null;
+  }
+
+  // ===== Sesión =====
+  async function inicio() {
+    const { data } = await db.auth.getSession();
+    if (!data.session) { $('btn-salir').classList.add('oculto'); $('quien').textContent = ''; return mostrar('login'); }
+    $('btn-salir').classList.remove('oculto');
+    const { data: perfil, error } = await db.rpc('mi_negocio');
+    if (error) { mostrar('login'); return aviso('login-msg', mensaje(error)); }
+    if (!perfil || !perfil.length) return mostrar('sin-permiso');
+    $('quien').textContent = perfil[0].vendedor + ' · ' + perfil[0].negocio;
+    irABuscar();
+  }
+
+  $('form-login').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    aviso('login-msg', '');
+    const email = $('correo').value.trim();
+    const password = $('clave').value;
+    if (!email || !password) return aviso('login-msg', 'Escribe tu correo y tu contraseña.');
+    $('btn-entrar').disabled = true;
+    const { error } = await db.auth.signInWithPassword({ email, password });
+    $('btn-entrar').disabled = false;
+    if (error) return aviso('login-msg', mensaje(error));
+    $('clave').value = '';
+    inicio();
+  });
+
+  $('btn-salir').addEventListener('click', async () => {
+    await pararCamara();
+    await db.auth.signOut();
+    tokenActual = null;
+    inicio();
+  });
+
+  // ===== Buscar cliente =====
+  function irABuscar() {
+    tokenActual = null;
+    datosActuales = null;
+    $('texto').value = '';
+    $('resultados').innerHTML = '';
+    aviso('buscar-msg', '');
+    mostrar('buscar');
+  }
+
+  $('btn-camara').addEventListener('click', async () => {
+    aviso('buscar-msg', '');
+    if (typeof Html5Qrcode === 'undefined') return aviso('buscar-msg', 'No se pudo cargar el lector de QR. Escribe el DNI o celular.');
+    try {
+      camara = new Html5Qrcode('lector');
+      $('btn-camara').classList.add('oculto');
+      $('btn-parar').classList.remove('oculto');
+      await camara.start({ facingMode: 'environment' }, { fps: 10, qrbox: 240 }, async (texto) => {
+        const token = extraerToken(texto);
+        if (!token) return;
+        await pararCamara();
+        abrirCliente(token);
+      });
+    } catch (err) {
+      await pararCamara();
+      aviso('buscar-msg', 'No se pudo abrir la cámara. Revisa que el navegador tenga permiso, o escribe el DNI o celular.');
+    }
+  });
+  $('btn-parar').addEventListener('click', pararCamara);
+
+  async function pararCamara() {
+    if (camara) {
+      try { await camara.stop(); } catch (e) {}
+      try { camara.clear(); } catch (e) {}
+      camara = null;
+    }
+    $('btn-camara').classList.remove('oculto');
+    $('btn-parar').classList.add('oculto');
+  }
+
+  $('form-buscar').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    aviso('buscar-msg', '');
+    $('resultados').innerHTML = '';
+    const texto = $('texto').value.trim();
+    const token = extraerToken(texto); // un lector de QR por USB escribe el enlace de la tarjeta aquí
+    if (token) return abrirCliente(token);
+    const numero = texto.replace(/\D/g, '');
+    if (numero.length < 8) return aviso('buscar-msg', 'Escribe un DNI de 8 dígitos o un celular de 9 dígitos.');
+    const { data, error } = await db.rpc('buscar_cliente', { p_texto: numero });
+    if (error) return aviso('buscar-msg', mensaje(error));
+    if (!data.length) return aviso('buscar-msg', 'No encontramos a nadie con ese DNI o celular. El cliente puede registrarse escaneando el QR de la caja.', 'info');
+    if (data.length === 1) return abrirCliente(data[0].token);
+    for (const c of data) {
+      const fila = document.createElement('div');
+      fila.className = 'resultado';
+      const t = document.createElement('span');
+      t.textContent = c.nombre + ' · DNI ' + c.dni + ' · ' + c.sellos + ' sellos';
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = 'Abrir';
+      b.addEventListener('click', () => abrirCliente(c.token));
+      fila.append(t, b);
+      $('resultados').appendChild(fila);
+    }
+  });
+
+  // ===== Cliente =====
+  async function abrirCliente(token, mensajeOk) {
+    const { data, error } = await db.rpc('ver_tarjeta', { p_token: token });
+    if (error) { mostrar('buscar'); return aviso('buscar-msg', mensaje(error)); }
+    tokenActual = token;
+    datosActuales = data;
+    $('c-nombre').textContent = data.cliente;
+    const caja = $('c-sellos');
+    caja.innerHTML = '';
+    caja.style.gridTemplateColumns = 'repeat(' + Math.min(data.meta, 5) + ', 1fr)';
+    for (let i = 1; i <= data.meta; i++) {
+      const d = document.createElement('div');
+      d.className = 's' + (i <= data.sellos ? ' lleno' : '');
+      if (i <= data.sellos) d.innerHTML = ICONO; else d.textContent = i;
+      caja.appendChild(d);
+    }
+    $('c-cuenta').innerHTML = '';
+    const b = document.createElement('b');
+    b.textContent = data.sellos + ' de ' + data.meta;
+    $('c-cuenta').append('Lleva ', b, ' sellos');
+    $('c-hoy').textContent = data.sello_hoy ? 'Ya recibió su sello hoy.' : 'Todavía no recibe sello hoy.';
+    $('c-regla').textContent = 'Compra mínima: S/ ' + Number(data.monto_minimo).toFixed(2) + '. Máximo 1 sello por día.';
+    $('monto').value = '';
+    $('btn-sello').disabled = data.sello_hoy;
+    $('btn-sello').textContent = data.sello_hoy ? 'Ya tiene su sello de hoy' : 'Poner sello';
+
+    const premios = $('c-premios');
+    premios.innerHTML = '';
+    let quedan = 0, total = 0;
+    for (const p of data.premios) { quedan += p.quedan; total += p.total; }
+    if (data.premios.length) {
+      const div = document.createElement('div');
+      div.className = 'premio';
+      const t = document.createElement('b');
+      t.textContent = 'Tiene premio: ';
+      div.append(t, 'le quedan ' + quedan + ' productos a precio mayorista.');
+      premios.appendChild(div);
+      $('c-premio-texto').textContent = 'Le quedan ' + data.premios[0].quedan + ' de ' + data.premios[0].total + ' productos en este premio. Cobra esos productos a precio mayorista.';
+      $('cantidad').value = '';
+      $('caja-premio').classList.remove('oculto');
+    } else {
+      $('caja-premio').classList.add('oculto');
+    }
+    aviso('c-msg', mensajeOk || '', 'ok');
+    mostrar('cliente');
+    window.scrollTo(0, 0);
+  }
+
+  $('form-sello').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const monto = Number($('monto').value.replace(',', '.'));
+    if (!monto || monto <= 0) return aviso('c-msg', 'Escribe el monto de la compra.');
+    if (monto < Number(datosActuales.monto_minimo)) return aviso('c-msg', 'La compra debe ser de S/ ' + Number(datosActuales.monto_minimo).toFixed(2) + ' o más para dar sello.');
+    $('btn-sello').disabled = true;
+    const { data, error } = await db.rpc('poner_sello', { p_token: tokenActual, p_monto: monto });
+    if (error) { $('btn-sello').disabled = false; return aviso('c-msg', mensaje(error)); }
+    const texto = data.premio_nuevo
+      ? '¡Completó sus ' + data.meta + ' sellos y ganó su premio! Ya puede llevar productos a precio mayorista.'
+      : 'Sello puesto. Lleva ' + data.sellos + ' de ' + data.meta + '.';
+    abrirCliente(tokenActual, texto);
+  });
+
+  $('form-premio').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const cantidad = parseInt($('cantidad').value, 10);
+    if (!cantidad || cantidad < 1) return aviso('c-msg', 'Escribe cuántos productos se lleva.');
+    $('btn-premio').disabled = true;
+    const { data, error } = await db.rpc('canjear_productos', { p_token: tokenActual, p_cantidad: cantidad });
+    $('btn-premio').disabled = false;
+    if (error) return aviso('c-msg', mensaje(error));
+    const texto = data.quedan === 0
+      ? 'Listo. Usó todo su premio.'
+      : 'Listo. Le quedan ' + data.quedan + ' de ' + data.total + ' productos del premio.';
+    abrirCliente(tokenActual, texto);
+  });
+
+  $('btn-otro').addEventListener('click', irABuscar);
+
+  db.auth.onAuthStateChange((evento) => { if (evento === 'SIGNED_OUT') mostrar('login'); });
+  inicio();
+</script>
+</body>
+</html>
