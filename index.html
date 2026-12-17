@@ -97,6 +97,40 @@
   .pie { font-size: 13px; color: var(--suave); line-height: 1.5; margin-top: 16px; text-align: center; }
   .oculto { display: none; }
   .cargando { text-align: center; color: var(--suave); padding: 40px 0; }
+  .info {
+    margin: 14px 0 0; padding: 11px 13px; border-radius: 10px;
+    background: #fff4d6; color: #7a5a00; font-size: 14px; line-height: 1.4;
+  }
+
+  /* ===== En PC y tablets: todo más grande ===== */
+  @media (min-width: 720px) {
+    body { padding: 48px 32px 64px; align-items: flex-start; }
+    main { max-width: 860px; }
+    .marca { font-size: 16px; margin-bottom: 20px; }
+    .tarjeta { padding: 40px 48px; border-radius: 24px; }
+    #registro, #cargando { max-width: 600px; margin: 0 auto; }
+    h1 { font-size: 34px; }
+    .sub { font-size: 18px; margin-bottom: 24px; }
+    .reglas { font-size: 17px; padding: 16px 20px; }
+    label { font-size: 17px; margin: 18px 0 8px; }
+    input[type=text], input[type=tel] { font-size: 20px; padding: 15px 16px; }
+    .acepto { font-size: 16px; }
+    .acepto input { width: 22px; height: 22px; }
+    button { font-size: 20px; padding: 18px; }
+    .error, .info { font-size: 16px; }
+    .t-grid { display: grid; grid-template-columns: 1fr 300px; gap: 48px; align-items: center; }
+    .sellos { gap: 14px; }
+    .sello { font-size: 18px; }
+    .cuenta { font-size: 19px; }
+    .cuenta b { font-size: 24px; }
+    .aviso { font-size: 16px; }
+    .premio { font-size: 17px; }
+    .premio b { font-size: 19px; }
+    .qr-caja { margin-top: 0; }
+    .qr svg, .qr img { width: 270px; height: 270px; }
+    .qr-texto { font-size: 17px; }
+    .pie { font-size: 15px; }
+  }
 </style>
 </head>
 <body>
@@ -111,11 +145,16 @@
     <p class="sub">Créala en un minuto. No necesitas instalar nada.</p>
     <div class="reglas" id="reg-reglas"></div>
     <form id="form-registro" novalidate>
-      <label for="nombre">Tu nombre</label>
-      <input id="nombre" type="text" autocomplete="name" maxlength="60" placeholder="Ej.: María López">
+      <label for="dni">Tu DNI</label>
+      <input id="dni" type="text" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="8 dígitos">
       <label for="celular">Tu celular</label>
       <input id="celular" type="tel" inputmode="numeric" autocomplete="tel" maxlength="15" placeholder="9 dígitos, ej.: 987654321">
-      <label class="acepto"><input id="acepto" type="checkbox"><span id="texto-acepto">Acepto que este negocio guarde mi nombre y celular solo para mi tarjeta de sellos.</span></label>
+      <div id="caja-nombre" class="oculto">
+        <p class="info" id="nombre-aviso"></p>
+        <label for="nombre">Tu nombre</label>
+        <input id="nombre" type="text" autocomplete="name" maxlength="80" placeholder="Ej.: María López">
+      </div>
+      <label class="acepto"><input id="acepto" type="checkbox"><span id="texto-acepto">Acepto que este negocio guarde mi DNI, nombre y celular solo para mi tarjeta de sellos.</span></label>
       <button id="btn-crear" type="submit">Crear mi tarjeta</button>
       <div id="reg-error" class="error" role="alert"></div>
     </form>
@@ -123,15 +162,19 @@
 
   <!-- Pantalla 2: la tarjeta -->
   <section id="tarjeta" class="tarjeta oculto">
-    <h1 id="t-hola"></h1>
-    <p class="sub" id="t-negocio"></p>
-    <div class="sellos" id="t-sellos" aria-hidden="true"></div>
-    <p class="cuenta" id="t-cuenta"></p>
-    <p class="aviso" id="t-hoy"></p>
-    <div id="t-premios"></div>
-    <div class="qr-caja">
-      <div class="qr" id="t-qr"></div>
-      <p class="qr-texto">Muestra este código al pagar</p>
+    <div class="t-grid">
+      <div>
+        <h1 id="t-hola"></h1>
+        <p class="sub" id="t-negocio"></p>
+        <div class="sellos" id="t-sellos" aria-hidden="true"></div>
+        <p class="cuenta" id="t-cuenta"></p>
+        <p class="aviso" id="t-hoy"></p>
+        <div id="t-premios"></div>
+      </div>
+      <div class="qr-caja">
+        <div class="qr" id="t-qr"></div>
+        <p class="qr-texto">Muestra este código al pagar</p>
+      </div>
     </div>
     <p class="pie" id="t-reglas"></p>
     <p class="pie">Consejo: guarda esta página en la pantalla de inicio de tu celular para tenerla siempre a la mano.</p>
@@ -190,7 +233,7 @@
     }
     $('marca-negocio').textContent = data.negocio;
     $('reg-titulo').textContent = 'Tarjeta de sellos de ' + data.negocio;
-    $('texto-acepto').textContent = 'Acepto que ' + data.negocio + ' guarde mi nombre y celular solo para mi tarjeta de sellos.';
+    $('texto-acepto').textContent = 'Acepto que ' + data.negocio + ' guarde mi DNI, nombre y celular solo para mi tarjeta de sellos.';
     $('reg-reglas').innerHTML = '';
     for (const linea of [
       'Cada compra de ' + soles(data.monto_minimo) + ' o más = 1 sello (máximo 1 por día).',
@@ -204,25 +247,44 @@
     mostrar('registro');
   }
 
+  $('dni').addEventListener('input', () => { $('dni').value = $('dni').value.replace(/\D/g, '').slice(0, 8); });
+
   $('form-registro').addEventListener('submit', async (e) => {
     e.preventDefault();
     error('reg-error', '');
-    const nombre = $('nombre').value.trim();
+    const dni = $('dni').value.trim();
     const celular = $('celular').value.trim();
-    if (nombre.length < 2) return error('reg-error', 'Escribe tu nombre.');
+    const pideNombre = !$('caja-nombre').classList.contains('oculto');
+    const nombre = $('nombre').value.trim();
+    if (!/^\d{8}$/.test(dni)) return error('reg-error', 'Escribe tu DNI de 8 dígitos.');
     if (!/^9\d{8}$/.test(celular.replace(/\D/g, '').replace(/^51(?=9\d{8}$)/, ''))) return error('reg-error', 'Escribe un celular de 9 dígitos que empiece con 9.');
+    if (pideNombre && nombre.length < 2) return error('reg-error', 'Escribe tu nombre.');
     if (!$('acepto').checked) return error('reg-error', 'Marca la casilla para aceptar el uso de tus datos.');
     $('btn-crear').disabled = true;
     $('btn-crear').textContent = 'Creando tu tarjeta…';
-    const { data, error: err } = await db.rpc('registrar_cliente', {
-      p_negocio: negocio, p_nombre: nombre, p_celular: celular, p_acepta: true
-    });
+    let res = null;
+    try {
+      const r = await fetch(SUPABASE_URL + '/functions/v1/registrar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY },
+        body: JSON.stringify({ negocio, dni, celular, nombre: pideNombre ? nombre : '', acepta: true })
+      });
+      res = await r.json();
+    } catch (err) {
+      res = { error: 'No hay conexión. Revisa tu internet e inténtalo otra vez.' };
+    }
     $('btn-crear').disabled = false;
     $('btn-crear').textContent = 'Crear mi tarjeta';
-    if (err) return error('reg-error', mensaje(err));
-    guardarToken(data.token);
-    history.replaceState(null, '', enlaceTarjeta(data.token));
-    await pantallaTarjeta(data.token);
+    if (res.pedir_nombre) {
+      $('nombre-aviso').textContent = res.mensaje;
+      $('caja-nombre').classList.remove('oculto');
+      $('nombre').focus();
+      return;
+    }
+    if (res.error || !res.token) return error('reg-error', res.error || 'Algo salió mal. Inténtalo otra vez.');
+    guardarToken(res.token);
+    history.replaceState(null, '', enlaceTarjeta(res.token));
+    await pantallaTarjeta(res.token);
   });
 
   // ===== Tarjeta =====
