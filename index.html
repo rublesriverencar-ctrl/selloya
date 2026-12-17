@@ -3,144 +3,129 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1f2430">
+<meta name="theme-color" content="#0b0b0c">
 <title>Mi tarjeta de sellos · SelloYa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap">
 <style>
   :root {
-    --tinta: #1f2430;
-    --suave: #5d6475;
-    --fondo: #f7f3ec;
-    --papel: #ffffff;
-    --sello: #e4533d;
-    --sello-claro: #fde6e1;
-    --premio: #23936a;
-    --premio-claro: #dff3ea;
-    --borde: #e5dfd4;
-    --radio: 18px;
+    --fondo: #0b0b0c;
+    --tarjeta: #151518;
+    --oro: #e3c27e;
+    --oro-suave: rgba(227, 194, 126, .14);
+    --texto: #f5f2ea;
+    --suave: #b4afa5;
+    --borde: #2c2c31;
+    --error: #ff9b8a;
+    --error-fondo: rgba(255, 120, 100, .12);
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; }
+  html, body { margin: 0; background: var(--fondo); }
   body {
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    background: var(--fondo);
-    color: var(--tinta);
+    font-family: Outfit, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--texto);
     min-height: 100vh;
-    display: flex;
-    justify-content: center;
-    padding: 20px 16px 40px;
+    display: flex; justify-content: center;
+    padding: 28px 22px 48px;
   }
-  main { width: 100%; max-width: 420px; }
-  .marca {
-    display: flex; align-items: center; justify-content: space-between;
-    font-size: 13px; color: var(--suave); margin-bottom: 14px;
-  }
-  .marca b { color: var(--tinta); letter-spacing: .02em; }
-  .marca b span { color: var(--sello); }
+  main { width: 100%; max-width: 440px; }
+  .marca { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 26px; }
+  .marca b { color: var(--oro); font-size: 30px; font-weight: 600; letter-spacing: -.01em; }
+  .marca span { color: var(--suave); font-size: 14px; }
+  h1 { font-size: 34px; font-weight: 600; margin: 0 0 22px; line-height: 1.15; }
+  .sub { color: var(--suave); margin: -12px 0 22px; font-size: 16px; line-height: 1.5; }
+
+  /* Tarjeta */
   .tarjeta {
-    background: var(--papel);
-    border: 1px solid var(--borde);
-    border-radius: var(--radio);
-    padding: 24px 20px;
-    box-shadow: 0 1px 0 rgba(31,36,48,.04);
+    border: 1.5px solid var(--oro); border-radius: 16px; background: var(--tarjeta);
+    padding: 20px 22px 24px;
   }
-  h1 { font-size: 24px; margin: 0 0 4px; line-height: 1.2; }
-  .sub { color: var(--suave); margin: 0 0 18px; font-size: 15px; line-height: 1.45; }
-  .reglas {
-    background: var(--fondo); border-radius: 12px; padding: 12px 14px;
-    font-size: 14px; line-height: 1.5; margin-bottom: 20px;
-  }
-  .reglas p { margin: 0; }
-  .reglas p + p { margin-top: 4px; }
-  label { display: block; font-size: 14px; font-weight: 600; margin: 14px 0 6px; }
-  input[type=text], input[type=tel] {
-    width: 100%; font-size: 17px; padding: 13px 14px;
-    border: 1.5px solid var(--borde); border-radius: 12px; background: #fff; color: var(--tinta);
-  }
-  input:focus { outline: none; border-color: var(--tinta); }
-  .acepto { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; font-size: 14px; line-height: 1.45; color: var(--suave); margin-top: 16px; }
-  .acepto input { width: 20px; height: 20px; margin: 1px 0 0; flex: none; accent-color: var(--tinta); }
-  button {
-    width: 100%; margin-top: 20px; font-size: 17px; font-weight: 700;
-    padding: 15px; border: 0; border-radius: 14px; cursor: pointer;
-    background: var(--tinta); color: #fff;
-  }
-  button:disabled { opacity: .55; cursor: default; }
-  .error {
-    display: none; margin-top: 14px; padding: 11px 13px; border-radius: 10px;
-    background: var(--sello-claro); color: #9b2c1c; font-size: 14px; line-height: 1.4;
-  }
-  .error.visible { display: block; }
-  .sellos { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 18px 0 10px; }
+  .tarjeta-arriba { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .negocio { color: var(--oro); font-weight: 600; letter-spacing: .22em; font-size: 15px; text-transform: uppercase; }
+  .ciudad { color: var(--suave); font-size: 13px; }
+  .numero { margin: 14px 0 18px; font-size: 18px; }
+  .sellos { display: flex; align-items: center; justify-content: center; }
   .sello {
-    aspect-ratio: 1; border-radius: 50%;
-    border: 2px dashed var(--borde);
-    display: flex; align-items: center; justify-content: center;
-    font-weight: 700; color: #b9ae9c; font-size: 15px;
+    width: 42px; height: 42px; flex: none; border-radius: 50%;
+    border: 1.5px solid var(--oro); display: flex; align-items: center; justify-content: center; color: var(--oro);
   }
-  .sello.lleno {
-    border: 2px solid var(--sello); background: var(--sello-claro); color: var(--sello);
-    transform: rotate(-8deg);
-  }
-  .sello svg { width: 58%; height: 58%; }
-  .cuenta { text-align: center; font-size: 16px; margin: 4px 0 0; }
-  .cuenta b { font-size: 20px; }
-  .aviso { text-align: center; font-size: 14px; color: var(--suave); margin: 6px 0 0; }
+  .sello svg { width: 50%; height: 50%; }
+  .linea { flex: 1 1 auto; max-width: 22px; min-width: 8px; height: 1.5px; background: var(--oro); margin: 0 4px; opacity: .9; }
+  .faltan { text-align: center; font-size: 20px; margin: 26px 0 4px; line-height: 1.35; }
+  .faltan b { color: var(--oro); font-weight: 700; }
+  .hoy { text-align: center; color: var(--suave); font-size: 14px; margin: 4px 0 0; }
   .premio {
     margin-top: 18px; padding: 14px 16px; border-radius: 14px;
-    background: var(--premio-claro); color: #145c42; font-size: 15px; line-height: 1.45;
+    border: 1px solid var(--oro); background: var(--oro-suave); font-size: 15px; line-height: 1.5; text-align: center;
   }
-  .premio b { display: block; font-size: 17px; color: var(--premio); margin-bottom: 2px; }
-  .qr-caja { margin-top: 22px; text-align: center; }
-  .qr { display: inline-block; background: #fff; padding: 10px; border: 1px solid var(--borde); border-radius: 14px; }
-  .qr svg, .qr img { display: block; width: 210px; height: 210px; }
-  .qr-texto { margin: 10px 0 0; font-weight: 600; font-size: 15px; }
-  .pie { font-size: 13px; color: var(--suave); line-height: 1.5; margin-top: 16px; text-align: center; }
-  .oculto { display: none; }
-  .cargando { text-align: center; color: var(--suave); padding: 40px 0; }
-  .info {
-    margin: 14px 0 0; padding: 11px 13px; border-radius: 10px;
-    background: #fff4d6; color: #7a5a00; font-size: 14px; line-height: 1.4;
-  }
+  .premio b { display: block; color: var(--oro); font-size: 17px; margin-bottom: 2px; }
+  .qr-caja { margin-top: 26px; text-align: center; }
+  .qr { display: inline-block; background: #fff; padding: 16px; border-radius: 16px; }
+  .qr svg { display: block; width: 230px; height: 230px; }
+  .qr-texto { margin: 16px 0 0; font-size: 19px; }
+  .pie { font-size: 13px; color: var(--suave); line-height: 1.55; margin-top: 24px; text-align: center; }
 
-  /* ===== En PC y tablets: todo más grande ===== */
-  @media (min-width: 720px) {
-    body { padding: 48px 32px 64px; align-items: flex-start; }
-    main { max-width: 860px; }
-    .marca { font-size: 16px; margin-bottom: 20px; }
-    .tarjeta { padding: 40px 48px; border-radius: 24px; }
-    #registro, #cargando { max-width: 600px; margin: 0 auto; }
-    h1 { font-size: 34px; }
-    .sub { font-size: 18px; margin-bottom: 24px; }
-    .reglas { font-size: 17px; padding: 16px 20px; }
-    label { font-size: 17px; margin: 18px 0 8px; }
-    input[type=text], input[type=tel] { font-size: 20px; padding: 15px 16px; }
-    .acepto { font-size: 16px; }
-    .acepto input { width: 22px; height: 22px; }
+  /* Registro */
+  .reglas { border: 1px solid var(--borde); border-radius: 14px; padding: 14px 16px; font-size: 15px; line-height: 1.55; margin-bottom: 8px; }
+  .reglas p { margin: 0; }
+  .reglas p + p { margin-top: 4px; }
+  .reglas b { color: var(--oro); font-weight: 600; }
+  label { display: block; font-size: 15px; font-weight: 500; margin: 16px 0 7px; color: var(--texto); }
+  input[type=text], input[type=tel] {
+    width: 100%; font-family: inherit; font-size: 18px; padding: 14px 15px;
+    border: 1.5px solid var(--borde); border-radius: 12px; background: var(--tarjeta); color: var(--texto);
+  }
+  input::placeholder { color: #77736b; }
+  input:focus { outline: none; border-color: var(--oro); }
+  .acepto { display: flex; gap: 11px; align-items: flex-start; font-weight: 400; font-size: 14px; line-height: 1.5; color: var(--suave); margin-top: 18px; }
+  .acepto input { width: 20px; height: 20px; margin: 1px 0 0; flex: none; accent-color: var(--oro); }
+  button {
+    width: 100%; margin-top: 22px; font-family: inherit; font-size: 18px; font-weight: 600;
+    padding: 16px; border: 0; border-radius: 14px; cursor: pointer;
+    background: var(--oro); color: #16130c;
+  }
+  button:disabled { opacity: .55; cursor: default; }
+  .error, .info { display: none; margin-top: 14px; padding: 12px 14px; border-radius: 12px; font-size: 14px; line-height: 1.45; }
+  .error { background: var(--error-fondo); color: var(--error); }
+  .error.visible { display: block; }
+  .info { display: block; background: var(--oro-suave); color: var(--oro); border: 1px solid rgba(227,194,126,.4); }
+  .oculto { display: none !important; }
+  .cargando { text-align: center; color: var(--suave); padding: 60px 0; }
+
+  /* PC y tablets: todo más grande */
+  @media (min-width: 760px) {
+    body { padding: 56px 40px 72px; }
+    main { max-width: 920px; }
+    .marca b { font-size: 36px; }
+    .marca span { font-size: 16px; }
+    #registro, #cargando { max-width: 560px; margin: 0 auto; }
+    h1 { font-size: 44px; }
+    .sub, .reglas { font-size: 17px; }
+    label { font-size: 16px; }
+    input[type=text], input[type=tel] { font-size: 20px; }
     button { font-size: 20px; padding: 18px; }
-    .error, .info { font-size: 16px; }
-    .t-grid { display: grid; grid-template-columns: 1fr 300px; gap: 48px; align-items: center; }
-    .sellos { gap: 14px; }
-    .sello { font-size: 18px; }
-    .cuenta { font-size: 19px; }
-    .cuenta b { font-size: 24px; }
-    .aviso { font-size: 16px; }
-    .premio { font-size: 17px; }
-    .premio b { font-size: 19px; }
+    .t-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 56px; align-items: center; }
+    .negocio { font-size: 17px; }
+    .numero { font-size: 21px; }
+    .sello { width: 52px; height: 52px; }
+    .linea { max-width: 34px; }
+    .faltan { font-size: 23px; }
     .qr-caja { margin-top: 0; }
-    .qr svg, .qr img { width: 270px; height: 270px; }
-    .qr-texto { font-size: 17px; }
+    .qr svg { width: 280px; height: 280px; }
+    .qr-texto { font-size: 21px; }
     .pie { font-size: 15px; }
   }
 </style>
 </head>
 <body>
 <main>
-  <div class="marca"><b>Sello<span>Ya</span></b><span id="marca-negocio"></span></div>
+  <div class="marca"><b>SelloYa</b><span id="marca-negocio"></span></div>
 
-  <div id="cargando" class="tarjeta cargando">Cargando…</div>
+  <div id="cargando" class="cargando">Cargando…</div>
 
   <!-- Pantalla 1: registro -->
-  <section id="registro" class="tarjeta oculto">
+  <section id="registro" class="oculto">
     <h1 id="reg-titulo">Tu tarjeta de sellos</h1>
     <p class="sub">Créala en un minuto. No necesitas instalar nada.</p>
     <div class="reglas" id="reg-reglas"></div>
@@ -161,19 +146,25 @@
   </section>
 
   <!-- Pantalla 2: la tarjeta -->
-  <section id="tarjeta" class="tarjeta oculto">
+  <section id="tarjeta" class="oculto">
     <div class="t-grid">
       <div>
         <h1 id="t-hola"></h1>
-        <p class="sub" id="t-negocio"></p>
-        <div class="sellos" id="t-sellos" aria-hidden="true"></div>
-        <p class="cuenta" id="t-cuenta"></p>
-        <p class="aviso" id="t-hoy"></p>
+        <div class="tarjeta">
+          <div class="tarjeta-arriba">
+            <span class="negocio" id="t-negocio"></span>
+            <span class="ciudad" id="t-ciudad"></span>
+          </div>
+          <div class="numero" id="t-numero"></div>
+          <div class="sellos" id="t-sellos" role="img"></div>
+        </div>
+        <p class="faltan" id="t-faltan"></p>
+        <p class="hoy" id="t-hoy"></p>
         <div id="t-premios"></div>
       </div>
       <div class="qr-caja">
         <div class="qr" id="t-qr"></div>
-        <p class="qr-texto">Muestra este código al pagar</p>
+        <p class="qr-texto">Muéstralo al pagar</p>
       </div>
     </div>
     <p class="pie" id="t-reglas"></p>
@@ -219,8 +210,12 @@
   function enlaceTarjeta(token) {
     return location.origin + location.pathname + '?n=' + encodeURIComponent(negocio) + '&t=' + token;
   }
+  function numeroTarjeta(n) {
+    const s = String(n || 0).padStart(8, '0');
+    return 'Tarjeta N.º ' + s.slice(0, 4) + ' ' + s.slice(4);
+  }
 
-  const ICONO_SELLO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const ICONO_SELLO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
   // ===== Registro =====
   async function pantallaRegistro() {
@@ -234,15 +229,19 @@
     $('marca-negocio').textContent = data.negocio;
     $('reg-titulo').textContent = 'Tarjeta de sellos de ' + data.negocio;
     $('texto-acepto').textContent = 'Acepto que ' + data.negocio + ' guarde mi DNI, nombre y celular solo para mi tarjeta de sellos.';
-    $('reg-reglas').innerHTML = '';
-    for (const linea of [
-      'Cada compra de ' + soles(data.monto_minimo) + ' o más = 1 sello (máximo 1 por día).',
-      'Con ' + data.meta + ' sellos ganas ' + data.premio_texto + '.',
-      'Tus sellos no vencen.'
-    ]) {
+    const reglas = $('reg-reglas');
+    reglas.innerHTML = '';
+    const lineas = [
+      ['Cada compra de ' + soles(data.monto_minimo) + ' o más', ' = 1 sello (máximo 1 por día).'],
+      ['Con ' + data.meta + ' sellos', ' ganas ' + data.premio_texto + '.'],
+      ['Tus sellos no vencen.', '']
+    ];
+    for (const [fuerte, resto] of lineas) {
       const p = document.createElement('p');
-      p.textContent = linea;
-      $('reg-reglas').appendChild(p);
+      const b = document.createElement('b');
+      b.textContent = fuerte;
+      p.append(b, resto);
+      reglas.appendChild(p);
     }
     mostrar('registro');
   }
@@ -300,27 +299,34 @@
       return error('t-error', mensaje(err));
     }
     error('t-error', '');
-    $('marca-negocio').textContent = data.negocio;
-    $('t-hola').textContent = 'Hola, ' + data.cliente.split(' ')[0];
-    $('t-negocio').textContent = 'Tu tarjeta de sellos de ' + data.negocio;
+    $('marca-negocio').textContent = '';
+    $('t-hola').textContent = '¡Hola, ' + data.cliente.split(' ')[0] + '!';
+    $('t-negocio').textContent = data.negocio;
+    $('t-ciudad').textContent = data.ciudad || '';
+    $('t-numero').textContent = numeroTarjeta(data.numero);
 
     const caja = $('t-sellos');
     caja.innerHTML = '';
+    caja.setAttribute('aria-label', data.sellos + ' de ' + data.meta + ' sellos');
     for (let i = 1; i <= data.meta; i++) {
-      const d = document.createElement('div');
-      d.className = 'sello' + (i <= data.sellos ? ' lleno' : '');
-      if (i <= data.sellos) d.innerHTML = ICONO_SELLO; else d.textContent = i;
+      if (i > 1) {
+        const l = document.createElement('span');
+        l.className = 'linea';
+        caja.appendChild(l);
+      }
+      const d = document.createElement('span');
+      d.className = 'sello';
+      if (i <= data.sellos) d.innerHTML = ICONO_SELLO;
       caja.appendChild(d);
     }
-    caja.style.gridTemplateColumns = 'repeat(' + Math.min(data.meta, 5) + ', 1fr)';
+
     const faltan = data.meta - data.sellos;
-    $('t-cuenta').innerHTML = '';
+    const f = $('t-faltan');
+    f.innerHTML = '';
     const b = document.createElement('b');
-    b.textContent = data.sellos + ' de ' + data.meta;
-    $('t-cuenta').append('Llevas ', b, ' sellos');
-    $('t-hoy').textContent = data.sello_hoy
-      ? 'Hoy ya recibiste tu sello. ¡Vuelve otro día por el siguiente!'
-      : (faltan === 1 ? '¡Te falta 1 sello para tu premio!' : 'Te faltan ' + faltan + ' sellos para tu premio.');
+    b.textContent = faltan + (faltan === 1 ? ' sello' : ' sellos');
+    f.append('Te ', faltan === 1 ? 'falta ' : 'faltan ', b, ' para tu premio');
+    $('t-hoy').textContent = data.sello_hoy ? 'Hoy ya recibiste tu sello. ¡Vuelve otro día por el siguiente!' : '';
 
     const premios = $('t-premios');
     premios.innerHTML = '';
@@ -340,7 +346,7 @@
       const qr = qrcode(0, 'M');
       qr.addData(enlace);
       qr.make();
-      $('t-qr').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 0, scalable: true });
+      $('t-qr').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 0, scalable: true, alt: 'Código QR de tu tarjeta' });
       qrDibujado = enlace;
     }
     mostrar('tarjeta');
