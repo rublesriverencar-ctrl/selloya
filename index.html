@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f2430">
+<title>Mi tarjeta de sellos · SelloYa</title>
+<style>
+  :root {
+    --tinta: #1f2430;
+    --suave: #5d6475;
+    --fondo: #f7f3ec;
+    --papel: #ffffff;
+    --sello: #e4533d;
+    --sello-claro: #fde6e1;
+    --premio: #23936a;
+    --premio-claro: #dff3ea;
+    --borde: #e5dfd4;
+    --radio: 18px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--fondo);
+    color: var(--tinta);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 20px 16px 40px;
+  }
+  main { width: 100%; max-width: 420px; }
+  .marca {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 13px; color: var(--suave); margin-bottom: 14px;
+  }
+  .marca b { color: var(--tinta); letter-spacing: .02em; }
+  .marca b span { color: var(--sello); }
+  .tarjeta {
+    background: var(--papel);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio);
+    padding: 24px 20px;
+    box-shadow: 0 1px 0 rgba(31,36,48,.04);
+  }
+  h1 { font-size: 24px; margin: 0 0 4px; line-height: 1.2; }
+  .sub { color: var(--suave); margin: 0 0 18px; font-size: 15px; line-height: 1.45; }
+  .reglas {
+    background: var(--fondo); border-radius: 12px; padding: 12px 14px;
+    font-size: 14px; line-height: 1.5; margin-bottom: 20px;
+  }
+  .reglas p { margin: 0; }
+  .reglas p + p { margin-top: 4px; }
+  label { display: block; font-size: 14px; font-weight: 600; margin: 14px 0 6px; }
+  input[type=text], input[type=tel] {
+    width: 100%; font-size: 17px; padding: 13px 14px;
+    border: 1.5px solid var(--borde); border-radius: 12px; background: #fff; color: var(--tinta);
+  }
+  input:focus { outline: none; border-color: var(--tinta); }
+  .acepto { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; font-size: 14px; line-height: 1.45; color: var(--suave); margin-top: 16px; }
+  .acepto input { width: 20px; height: 20px; margin: 1px 0 0; flex: none; accent-color: var(--tinta); }
+  button {
+    width: 100%; margin-top: 20px; font-size: 17px; font-weight: 700;
+    padding: 15px; border: 0; border-radius: 14px; cursor: pointer;
+    background: var(--tinta); color: #fff;
+  }
+  button:disabled { opacity: .55; cursor: default; }
+  .error {
+    display: none; margin-top: 14px; padding: 11px 13px; border-radius: 10px;
+    background: var(--sello-claro); color: #9b2c1c; font-size: 14px; line-height: 1.4;
+  }
+  .error.visible { display: block; }
+  .sellos { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 18px 0 10px; }
+  .sello {
+    aspect-ratio: 1; border-radius: 50%;
+    border: 2px dashed var(--borde);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; color: #b9ae9c; font-size: 15px;
+  }
+  .sello.lleno {
+    border: 2px solid var(--sello); background: var(--sello-claro); color: var(--sello);
+    transform: rotate(-8deg);
+  }
+  .sello svg { width: 58%; height: 58%; }
+  .cuenta { text-align: center; font-size: 16px; margin: 4px 0 0; }
+  .cuenta b { font-size: 20px; }
+  .aviso { text-align: center; font-size: 14px; color: var(--suave); margin: 6px 0 0; }
+  .premio {
+    margin-top: 18px; padding: 14px 16px; border-radius: 14px;
+    background: var(--premio-claro); color: #145c42; font-size: 15px; line-height: 1.45;
+  }
+  .premio b { display: block; font-size: 17px; color: var(--premio); margin-bottom: 2px; }
+  .qr-caja { margin-top: 22px; text-align: center; }
+  .qr { display: inline-block; background: #fff; padding: 10px; border: 1px solid var(--borde); border-radius: 14px; }
+  .qr svg, .qr img { display: block; width: 210px; height: 210px; }
+  .qr-texto { margin: 10px 0 0; font-weight: 600; font-size: 15px; }
+  .pie { font-size: 13px; color: var(--suave); line-height: 1.5; margin-top: 16px; text-align: center; }
+  .oculto { display: none; }
+  .cargando { text-align: center; color: var(--suave); padding: 40px 0; }
+</style>
+</head>
+<body>
+<main>
+  <div class="marca"><b>Sello<span>Ya</span></b><span id="marca-negocio"></span></div>
+
+  <div id="cargando" class="tarjeta cargando">Cargando…</div>
+
+  <!-- Pantalla 1: registro -->
+  <section id="registro" class="tarjeta oculto">
+    <h1 id="reg-titulo">Tu tarjeta de sellos</h1>
+    <p class="sub">Créala en un minuto. No necesitas instalar nada.</p>
+    <div class="reglas" id="reg-reglas"></div>
+    <form id="form-registro" novalidate>
+      <label for="nombre">Tu nombre</label>
+      <input id="nombre" type="text" autocomplete="name" maxlength="60" placeholder="Ej.: María López">
+      <label for="celular">Tu celular</label>
+      <input id="celular" type="tel" inputmode="numeric" autocomplete="tel" maxlength="15" placeholder="9 dígitos, ej.: 987654321">
+      <label class="acepto"><input id="acepto" type="checkbox"><span id="texto-acepto">Acepto que este negocio guarde mi nombre y celular solo para mi tarjeta de sellos.</span></label>
+      <button id="btn-crear" type="submit">Crear mi tarjeta</button>
+      <div id="reg-error" class="error" role="alert"></div>
+    </form>
+  </section>
+
+  <!-- Pantalla 2: la tarjeta -->
+  <section id="tarjeta" class="tarjeta oculto">
+    <h1 id="t-hola"></h1>
+    <p class="sub" id="t-negocio"></p>
+    <div class="sellos" id="t-sellos" aria-hidden="true"></div>
+    <p class="cuenta" id="t-cuenta"></p>
+    <p class="aviso" id="t-hoy"></p>
+    <div id="t-premios"></div>
+    <div class="qr-caja">
+      <div class="qr" id="t-qr"></div>
+      <p class="qr-texto">Muestra este código al pagar</p>
+    </div>
+    <p class="pie" id="t-reglas"></p>
+    <p class="pie">Consejo: guarda esta página en la pantalla de inicio de tu celular para tenerla siempre a la mano.</p>
+    <div id="t-error" class="error" role="alert"></div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+  // ===== Configuración =====
+  const SUPABASE_URL = 'https://rapxurqombfzcxeckrtd.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_e6wVfOhJnQuJiXMVatZNGg_kXqsGHc-'; // clave pública: se puede ver en el navegador
+  const NEGOCIO_POR_DEFECTO = 'saen-import';
+
+  const params = new URLSearchParams(location.search);
+  const negocio = (params.get('n') || NEGOCIO_POR_DEFECTO).toLowerCase();
+  const CLAVE_GUARDADA = 'selloya:' + negocio;
+  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
+
+  const $ = (id) => document.getElementById(id);
+  const soles = (n) => 'S/ ' + Number(n).toFixed(0);
+
+  function mostrar(id) {
+    for (const s of ['cargando', 'registro', 'tarjeta']) $(s).classList.toggle('oculto', s !== id);
+  }
+  function error(caja, texto) {
+    $(caja).textContent = texto || '';
+    $(caja).classList.toggle('visible', !!texto);
+  }
+  function leerToken() {
+    try { return localStorage.getItem(CLAVE_GUARDADA); } catch (e) { return null; }
+  }
+  function guardarToken(t) {
+    try { localStorage.setItem(CLAVE_GUARDADA, t); } catch (e) { /* sin almacenamiento: igual funciona con el enlace */ }
+  }
+  function mensaje(err) {
+    const m = (err && err.message) || '';
+    if (/fetch|network|Failed/i.test(m)) return 'No hay conexión. Revisa tu internet e inténtalo otra vez.';
+    return m || 'Algo salió mal. Inténtalo otra vez.';
+  }
+  function enlaceTarjeta(token) {
+    return location.origin + location.pathname + '?n=' + encodeURIComponent(negocio) + '&t=' + token;
+  }
+
+  const ICONO_SELLO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+  // ===== Registro =====
+  async function pantallaRegistro() {
+    const { data, error: err } = await db.rpc('info_negocio', { p_negocio: negocio });
+    if (err || !data) {
+      mostrar('registro');
+      $('form-registro').classList.add('oculto');
+      $('reg-reglas').textContent = err ? mensaje(err) : 'Este enlace no corresponde a ningún negocio.';
+      return;
+    }
+    $('marca-negocio').textContent = data.negocio;
+    $('reg-titulo').textContent = 'Tarjeta de sellos de ' + data.negocio;
+    $('texto-acepto').textContent = 'Acepto que ' + data.negocio + ' guarde mi nombre y celular solo para mi tarjeta de sellos.';
+    $('reg-reglas').innerHTML = '';
+    for (const linea of [
+      'Cada compra de ' + soles(data.monto_minimo) + ' o más = 1 sello (máximo 1 por día).',
+      'Con ' + data.meta + ' sellos ganas ' + data.premio_texto + '.',
+      'Tus sellos no vencen.'
+    ]) {
+      const p = document.createElement('p');
+      p.textContent = linea;
+      $('reg-reglas').appendChild(p);
+    }
+    mostrar('registro');
+  }
+
+  $('form-registro').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    error('reg-error', '');
+    const nombre = $('nombre').value.trim();
+    const celular = $('celular').value.trim();
+    if (nombre.length < 2) return error('reg-error', 'Escribe tu nombre.');
+    if (!/^9\d{8}$/.test(celular.replace(/\D/g, '').replace(/^51(?=9\d{8}$)/, ''))) return error('reg-error', 'Escribe un celular de 9 dígitos que empiece con 9.');
+    if (!$('acepto').checked) return error('reg-error', 'Marca la casilla para aceptar el uso de tus datos.');
+    $('btn-crear').disabled = true;
+    $('btn-crear').textContent = 'Creando tu tarjeta…';
+    const { data, error: err } = await db.rpc('registrar_cliente', {
+      p_negocio: negocio, p_nombre: nombre, p_celular: celular, p_acepta: true
+    });
+    $('btn-crear').disabled = false;
+    $('btn-crear').textContent = 'Crear mi tarjeta';
+    if (err) return error('reg-error', mensaje(err));
+    guardarToken(data.token);
+    history.replaceState(null, '', enlaceTarjeta(data.token));
+    await pantallaTarjeta(data.token);
+  });
+
+  // ===== Tarjeta =====
+  let qrDibujado = '';
+  async function pantallaTarjeta(token) {
+    const { data, error: err } = await db.rpc('ver_tarjeta', { p_token: token });
+    if (err) {
+      if (/no encontrada/i.test(err.message || '')) {
+        try { localStorage.removeItem(CLAVE_GUARDADA); } catch (e) {}
+        return pantallaRegistro();
+      }
+      mostrar('tarjeta');
+      return error('t-error', mensaje(err));
+    }
+    error('t-error', '');
+    $('marca-negocio').textContent = data.negocio;
+    $('t-hola').textContent = 'Hola, ' + data.cliente.split(' ')[0];
+    $('t-negocio').textContent = 'Tu tarjeta de sellos de ' + data.negocio;
+
+    const caja = $('t-sellos');
+    caja.innerHTML = '';
+    for (let i = 1; i <= data.meta; i++) {
+      const d = document.createElement('div');
+      d.className = 'sello' + (i <= data.sellos ? ' lleno' : '');
+      if (i <= data.sellos) d.innerHTML = ICONO_SELLO; else d.textContent = i;
+      caja.appendChild(d);
+    }
+    caja.style.gridTemplateColumns = 'repeat(' + Math.min(data.meta, 5) + ', 1fr)';
+    const faltan = data.meta - data.sellos;
+    $('t-cuenta').innerHTML = '';
+    const b = document.createElement('b');
+    b.textContent = data.sellos + ' de ' + data.meta;
+    $('t-cuenta').append('Llevas ', b, ' sellos');
+    $('t-hoy').textContent = data.sello_hoy
+      ? 'Hoy ya recibiste tu sello. ¡Vuelve otro día por el siguiente!'
+      : (faltan === 1 ? '¡Te falta 1 sello para tu premio!' : 'Te faltan ' + faltan + ' sellos para tu premio.');
+
+    const premios = $('t-premios');
+    premios.innerHTML = '';
+    for (const p of data.premios) {
+      const div = document.createElement('div');
+      div.className = 'premio';
+      const t = document.createElement('b');
+      t.textContent = '¡Tienes un premio!';
+      div.append(t, 'Te quedan ' + p.quedan + ' de ' + p.total + ' productos a precio mayorista. Puedes usarlos de a pocos.');
+      premios.appendChild(div);
+    }
+
+    $('t-reglas').textContent = 'Cada compra de ' + soles(data.monto_minimo) + ' o más te da 1 sello (máximo 1 por día). Tus sellos no vencen.';
+
+    const enlace = enlaceTarjeta(token);
+    if (qrDibujado !== enlace) {
+      const qr = qrcode(0, 'M');
+      qr.addData(enlace);
+      qr.make();
+      $('t-qr').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 0, scalable: true });
+      qrDibujado = enlace;
+    }
+    mostrar('tarjeta');
+  }
+
+  // Se actualiza sola cada 20 segundos mientras la tarjeta está a la vista,
+  // para que el cliente vea su sello nuevo apenas se lo ponen.
+  setInterval(() => {
+    const t = leerToken();
+    if (t && document.visibilityState === 'visible' && !$('tarjeta').classList.contains('oculto')) pantallaTarjeta(t);
+  }, 20000);
+
+  // ===== Inicio =====
+  (async () => {
+    const delEnlace = params.get('t');
+    if (delEnlace && /^[0-9a-f]{32}$/.test(delEnlace)) guardarToken(delEnlace);
+    const token = leerToken();
+    if (token) await pantallaTarjeta(token); else await pantallaRegistro();
+  })();
+</script>
+</body>
+</html>
