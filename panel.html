@@ -254,18 +254,51 @@
       camara = new Html5Qrcode('lector');
       $('btn-camara').classList.add('oculto');
       $('btn-parar').classList.remove('oculto');
-      await camara.start({ facingMode: 'environment' }, { fps: 10, qrbox: 240 }, async (texto) => {
+      const alLeer = async (texto) => {
         const token = extraerToken(texto);
         if (!token) return;
         await pararCamara();
         abrirCliente(token);
-      });
+      };
+      // Cámara nítida: la trasera PRINCIPAL (no la gran angular, que no enfoca de cerca) y en buena calidad.
+      const calidad = { width: { ideal: 1280 }, height: { ideal: 720 } };
+      const principal = await camaraPrincipal();
+      try {
+        await camara.start({ facingMode: 'environment' }, { fps: 10, qrbox: 240,
+          videoConstraints: principal ? { deviceId: { exact: principal }, ...calidad } : { facingMode: { ideal: 'environment' }, ...calidad } }, alLeer);
+      } catch (e) {
+        if (!principal) throw e;
+        await camara.start({ facingMode: 'environment' }, { fps: 10, qrbox: 240,
+          videoConstraints: { facingMode: { ideal: 'environment' }, ...calidad } }, alLeer);
+      }
+      await mejorarEnfoque();
     } catch (err) {
       await pararCamara();
       aviso('buscar-msg', 'No se pudo abrir la cámara. Revisa que el navegador tenga permiso, o escribe el DNI o celular.');
     }
   });
   $('btn-parar').addEventListener('click', pararCamara);
+
+  // Escoge la cámara trasera principal: en Android es "camera2 0", en iPhone "Back Camera".
+  async function camaraPrincipal() {
+    try {
+      const lista = await Html5Qrcode.getCameras();
+      const mala = l => /ultra|wide|gran ?angular|tele|macro|depth|profundidad|infrared/i.test(l);
+      const atras = l => /back|rear|trasera|posterior|environment/i.test(l);
+      const numero = l => { const m = l.match(/camera2 (\d+)/i) || l.match(/(\d+)\D*$/); return m ? +m[1] : 0; };
+      const buenas = (lista || []).filter(c => atras(c.label || '') && !mala(c.label || ''))
+        .sort((a, b) => numero(a.label) - numero(b.label));
+      return buenas.length ? buenas[0].id : null;
+    } catch (e) { return null; }
+  }
+  // Enfoque automático continuo y un poco de zoom, si el celular lo permite.
+  async function mejorarEnfoque() {
+    try {
+      const cap = camara.getRunningTrackCapabilities() || {};
+      if ((cap.focusMode || []).includes('continuous')) { try { await camara.applyVideoConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) {} }
+      if (cap.zoom && cap.zoom.max >= 1.5) { try { await camara.applyVideoConstraints({ advanced: [{ zoom: 1.5 }] }); } catch (e) {} }
+    } catch (e) {}
+  }
 
   async function pararCamara() {
     if (camara) {
