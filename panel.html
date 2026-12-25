@@ -212,7 +212,7 @@
     const { data: perfil, error } = await db.rpc('mi_negocio');
     if (error) { mostrar('login'); return aviso('login-msg', mensaje(error)); }
     if (!perfil || !perfil.length) return mostrar('sin-permiso');
-    $('quien').textContent = perfil[0].vendedor + ' · ' + perfil.map((x) => x.negocio).join(' y ');
+    $('quien').textContent = perfil[0].vendedor + ' · ' + (perfil.length > 1 ? perfil.length + ' negocios' : perfil[0].negocio);
     irABuscar();
   }
 
