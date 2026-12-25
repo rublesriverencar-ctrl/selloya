@@ -51,6 +51,8 @@
     border: 1.5px solid var(--oro); display: flex; align-items: center; justify-content: center; color: var(--oro);
   }
   .sello svg { width: 50%; height: 50%; }
+  .sellos.muchos { display: grid; grid-template-columns: repeat(4, auto); gap: 12px 18px; }
+  .sellos.muchos .linea { display: none; }
   .linea { flex: 1 1 auto; max-width: 22px; min-width: 8px; height: 1.5px; background: var(--oro); margin: 0 4px; opacity: .9; }
   .faltan { text-align: center; font-size: 20px; margin: 26px 0 4px; line-height: 1.35; }
   .faltan b { color: var(--oro); font-weight: 700; }
@@ -307,6 +309,7 @@
 
     const caja = $('t-sellos');
     caja.innerHTML = '';
+    caja.classList.toggle('muchos', data.meta > 6);
     caja.setAttribute('aria-label', data.sellos + ' de ' + data.meta + ' sellos');
     for (let i = 1; i <= data.meta; i++) {
       if (i > 1) {
@@ -335,7 +338,7 @@
       div.className = 'premio';
       const t = document.createElement('b');
       t.textContent = '¡Tienes un premio!';
-      div.append(t, 'Te quedan ' + p.quedan + ' de ' + p.total + ' productos a precio mayorista. Puedes usarlos de a pocos.');
+      div.append(t, p.total === 1 ? 'Ganaste ' + data.premio_texto + '. Pídelo en caja.' : 'Te quedan ' + p.quedan + ' de ' + p.total + ' productos a precio mayorista. Puedes usarlos de a pocos.');
       premios.appendChild(div);
     }
 

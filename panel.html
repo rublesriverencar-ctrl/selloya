@@ -157,11 +157,11 @@
     </div>
 
     <div class="caja oculto" id="caja-premio">
-      <h2>Entregar productos del premio</h2>
+      <h2 id="c-premio-titulo">Entregar productos del premio</h2>
       <p class="sub" id="c-premio-texto"></p>
       <form id="form-premio" novalidate>
-        <label for="cantidad">¿Cuántos productos a precio mayorista se lleva hoy?</label>
-        <input id="cantidad" type="text" inputmode="numeric" autocomplete="off" placeholder="Ej.: 3">
+        <div id="c-cantidad-caja"><label for="cantidad">¿Cuántos productos a precio mayorista se lleva hoy?</label>
+        <input id="cantidad" type="text" inputmode="numeric" autocomplete="off" placeholder="Ej.: 3"></div>
         <button id="btn-premio" class="premio-btn" type="submit">Descontar del premio</button>
       </form>
     </div>
@@ -212,7 +212,7 @@
     const { data: perfil, error } = await db.rpc('mi_negocio');
     if (error) { mostrar('login'); return aviso('login-msg', mensaje(error)); }
     if (!perfil || !perfil.length) return mostrar('sin-permiso');
-    $('quien').textContent = perfil[0].vendedor + ' · ' + perfil[0].negocio;
+    $('quien').textContent = perfil[0].vendedor + ' · ' + perfil.map((x) => x.negocio).join(' y ');
     irABuscar();
   }
 
@@ -327,7 +327,7 @@
       const fila = document.createElement('div');
       fila.className = 'resultado';
       const t = document.createElement('span');
-      t.textContent = c.nombre + ' · DNI ' + c.dni + ' · ' + c.sellos + ' sellos';
+      t.textContent = c.nombre + ' · ' + c.negocio + ' · DNI ' + c.dni + ' · ' + c.sellos + ' sellos';
       const b = document.createElement('button');
       b.type = 'button';
       b.textContent = 'Abrir';
@@ -372,10 +372,14 @@
       div.className = 'premio';
       const t = document.createElement('b');
       t.textContent = 'Tiene premio: ';
-      div.append(t, 'le quedan ' + quedan + ' productos a precio mayorista.');
+      const unico = data.premios[0].total === 1;
+      div.append(t, unico ? data.premio_texto + '.' : 'le quedan ' + quedan + ' productos a precio mayorista.');
       premios.appendChild(div);
-      $('c-premio-texto').textContent = 'Le quedan ' + data.premios[0].quedan + ' de ' + data.premios[0].total + ' productos en este premio. Cobra esos productos a precio mayorista.';
-      $('cantidad').value = '';
+      $('c-premio-titulo').textContent = unico ? 'Entregar el premio' : 'Entregar productos del premio';
+      $('c-cantidad-caja').classList.toggle('oculto', unico);
+      $('btn-premio').textContent = unico ? 'Ya entregué el premio' : 'Descontar del premio';
+      $('c-premio-texto').textContent = unico ? 'Premio: ' + data.premio_texto + '.' : 'Le quedan ' + data.premios[0].quedan + ' de ' + data.premios[0].total + ' productos en este premio. Cobra esos productos a precio mayorista.';
+      $('cantidad').value = unico ? '1' : '';
       $('caja-premio').classList.remove('oculto');
     } else {
       $('caja-premio').classList.add('oculto');
@@ -394,7 +398,7 @@
     const { data, error } = await db.rpc('poner_sello', { p_token: tokenActual, p_monto: monto });
     if (error) { $('btn-sello').disabled = false; return aviso('c-msg', mensaje(error)); }
     const texto = data.premio_nuevo
-      ? '¡Completó sus ' + data.meta + ' sellos y ganó su premio! Ya puede llevar productos a precio mayorista.'
+      ? '¡Completó sus ' + data.meta + ' sellos y ganó su premio!' + (datosActuales.premio_texto ? ' ' + datosActuales.premio_texto + '.' : '')
       : 'Sello puesto. Lleva ' + data.sellos + ' de ' + data.meta + '.';
     abrirCliente(tokenActual, texto);
   });
