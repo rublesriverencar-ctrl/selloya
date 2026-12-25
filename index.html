@@ -234,7 +234,7 @@
     const reglas = $('reg-reglas');
     reglas.innerHTML = '';
     const lineas = [
-      ['Cada compra de ' + soles(data.monto_minimo) + ' o más', ' = 1 sello (máximo 1 por día).'],
+      data.por_unidad ? ['Cada helado', ' = 1 sello.'] : ['Cada compra de ' + soles(data.monto_minimo) + ' o más', ' = 1 sello (máximo 1 por día).'],
       ['Con ' + data.meta + ' sellos', ' ganas ' + data.premio_texto + '.'],
       ['Tus sellos no vencen.', '']
     ];
@@ -342,7 +342,7 @@
       premios.appendChild(div);
     }
 
-    $('t-reglas').textContent = 'Cada compra de ' + soles(data.monto_minimo) + ' o más te da 1 sello (máximo 1 por día). Tus sellos no vencen.';
+    $('t-reglas').textContent = data.por_unidad ? 'Cada helado te da 1 sello. Tus sellos no vencen.' : 'Cada compra de ' + soles(data.monto_minimo) + ' o más te da 1 sello (máximo 1 por día). Tus sellos no vencen.';
 
     const enlace = enlaceTarjeta(token);
     if (qrDibujado !== enlace) {

@@ -150,7 +150,7 @@
       <h2>Poner sello</h2>
       <p class="sub" id="c-regla"></p>
       <form id="form-sello" novalidate>
-        <label for="monto">Monto de la compra (S/)</label>
+        <label for="monto" id="l-monto">Monto de la compra (S/)</label>
         <input id="monto" type="text" inputmode="decimal" autocomplete="off" placeholder="Ej.: 65.50">
         <button id="btn-sello" class="sello-btn" type="submit">Poner sello</button>
       </form>
@@ -357,8 +357,10 @@
     const b = document.createElement('b');
     b.textContent = data.sellos + ' de ' + data.meta;
     $('c-cuenta').append('Lleva ', b, ' sellos');
-    $('c-hoy').textContent = data.sello_hoy ? 'Ya recibió su sello hoy.' : 'Todavía no recibe sello hoy.';
-    $('c-regla').textContent = 'Compra mínima: S/ ' + Number(data.monto_minimo).toFixed(2) + '. Máximo 1 sello por día.';
+    $('c-hoy').textContent = data.por_unidad ? '' : data.sello_hoy ? 'Ya recibió su sello hoy.' : 'Todavía no recibe sello hoy.';
+    $('l-monto').textContent = data.por_unidad ? '¿Cuántos helados compró?' : 'Monto de la compra (S/)';
+    $('monto').placeholder = data.por_unidad ? 'Ej.: 2' : 'Ej.: 65.50';
+    $('c-regla').textContent = data.por_unidad ? 'Cada helado es 1 sello.' : 'Compra mínima: S/ ' + Number(data.monto_minimo).toFixed(2) + '. Máximo 1 sello por día.';
     $('monto').value = '';
     $('btn-sello').disabled = data.sello_hoy;
     $('btn-sello').textContent = data.sello_hoy ? 'Ya tiene su sello de hoy' : 'Poner sello';
@@ -392,14 +394,16 @@
   $('form-sello').addEventListener('submit', async (e) => {
     e.preventDefault();
     const monto = Number($('monto').value.replace(',', '.'));
+    const unidad = datosActuales.por_unidad;
+    if (unidad && (!Number.isInteger(monto) || monto < 1 || monto > 50)) return aviso('c-msg', 'Escribe cuántos helados compró, de 1 a 50.');
     if (!monto || monto <= 0) return aviso('c-msg', 'Escribe el monto de la compra.');
-    if (monto < Number(datosActuales.monto_minimo)) return aviso('c-msg', 'La compra debe ser de S/ ' + Number(datosActuales.monto_minimo).toFixed(2) + ' o más para dar sello.');
+    if (!unidad && monto < Number(datosActuales.monto_minimo)) return aviso('c-msg', 'La compra debe ser de S/ ' + Number(datosActuales.monto_minimo).toFixed(2) + ' o más para dar sello.');
     $('btn-sello').disabled = true;
-    const { data, error } = await db.rpc('poner_sello', { p_token: tokenActual, p_monto: monto });
+    const { data, error } = await db.rpc('poner_sello', unidad ? { p_token: tokenActual, p_monto: null, p_cantidad: monto } : { p_token: tokenActual, p_monto: monto });
     if (error) { $('btn-sello').disabled = false; return aviso('c-msg', mensaje(error)); }
     const texto = data.premio_nuevo
       ? '¡Completó sus ' + data.meta + ' sellos y ganó su premio!' + (datosActuales.premio_texto ? ' ' + datosActuales.premio_texto + '.' : '')
-      : 'Sello puesto. Lleva ' + data.sellos + ' de ' + data.meta + '.';
+      : (data.puestos > 1 ? data.puestos + ' sellos puestos. Lleva ' : 'Sello puesto. Lleva ') + data.sellos + ' de ' + data.meta + '.';
     abrirCliente(tokenActual, texto);
   });
 
