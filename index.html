@@ -91,6 +91,15 @@
   .error, .info { display: none; margin-top: 14px; padding: 12px 14px; border-radius: 12px; font-size: 14px; line-height: 1.45; }
   .error { background: var(--error-fondo); color: var(--error); }
   .error.visible { display: block; }
+  .cambio { text-align: center; margin: 22px 0 0; color: var(--suave); font-size: 16px; }
+  button.enlace { display: inline; width: auto; margin: 0; padding: 0; border: 0; background: none; color: var(--oro); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+  .vale { display: none; margin: 0 0 18px; padding: 14px 16px; border-radius: 14px; font-size: 16px; line-height: 1.45; text-align: center; border: 1px solid var(--oro); background: var(--oro-suave); }
+  .vale.visible { display: block; }
+  .vale b { display: block; color: var(--oro); font-size: 19px; margin-bottom: 2px; }
+  .vale.mal { border-color: var(--error); background: var(--error-fondo); color: var(--error); }
+  .vale.mal b { color: var(--error); }
+  .saldo { text-align: center; font-size: 16px; margin: 6px 0 0; }
+  .saldo b { color: var(--oro); font-weight: 600; }
   .info { display: block; background: var(--oro-suave); color: var(--oro); border: 1px solid rgba(227,194,126,.4); }
   .oculto { display: none !important; }
   .cargando { text-align: center; color: var(--suave); padding: 60px 0; }
@@ -129,7 +138,7 @@
   <!-- Pantalla 1: registro -->
   <section id="registro" class="oculto">
     <h1 id="reg-titulo">Tu tarjeta de sellos</h1>
-    <p class="sub">Créala en un minuto. No necesitas instalar nada.</p>
+    <p class="sub" id="reg-sub">Créala en un minuto. No necesitas instalar nada.</p>
     <div class="reglas" id="reg-reglas"></div>
     <form id="form-registro" novalidate>
       <label for="dni">Tu DNI</label>
@@ -141,9 +150,10 @@
         <label for="nombre">Tu nombre</label>
         <input id="nombre" type="text" autocomplete="name" maxlength="80" placeholder="Ej.: María López">
       </div>
-      <label class="acepto"><input id="acepto" type="checkbox"><span id="texto-acepto">Acepto que este negocio guarde mi DNI, nombre y celular solo para mi tarjeta de sellos.</span></label>
+      <label class="acepto" id="caja-acepto"><input id="acepto" type="checkbox"><span id="texto-acepto">Acepto que este negocio guarde mi DNI, nombre y celular solo para mi tarjeta de sellos.</span></label>
       <button id="btn-crear" type="submit">Crear mi tarjeta</button>
       <div id="reg-error" class="error" role="alert"></div>
+      <p class="cambio"><span id="cambio-texto">¿Ya tienes tarjeta?</span> <button type="button" id="btn-cambio" class="enlace">Entrar a mi tarjeta</button></p>
     </form>
   </section>
 
@@ -151,6 +161,7 @@
   <section id="tarjeta" class="oculto">
     <div class="t-grid">
       <div>
+        <div id="t-vale" class="vale" role="status"></div>
         <h1 id="t-hola"></h1>
         <div class="tarjeta">
           <div class="tarjeta-arriba">
@@ -161,6 +172,7 @@
           <div class="sellos" id="t-sellos" role="img"></div>
         </div>
         <p class="faltan" id="t-faltan"></p>
+        <p class="saldo" id="t-saldo"></p>
         <p class="hoy" id="t-hoy"></p>
         <div id="t-premios"></div>
       </div>
@@ -186,6 +198,10 @@
   const params = new URLSearchParams(location.search);
   const negocio = (params.get('n') || NEGOCIO_POR_DEFECTO).toLowerCase();
   const CLAVE_GUARDADA = 'selloya:' + negocio;
+  // El QR de un ticket trae un «vale» (v): el monto de esa compra, firmado por la caja. Se suma al saldo una sola vez.
+  const FORMA_VALE = /^[0-9a-f]{32}\.[0-9]{1,8}\.[0-9]{10}\.[0-9a-f]{24}$/;
+  let valePendiente = FORMA_VALE.test(params.get('v') || '') ? params.get('v') : null;
+  const solesExactos = (n) => 'S/ ' + Number(n).toFixed(2);
   const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
 
   const $ = (id) => document.getElementById(id);
@@ -217,6 +233,38 @@
     return 'Tarjeta N.º ' + s.slice(0, 4) + ' ' + s.slice(4);
   }
 
+  // ===== Saldo por tickets =====
+  async function infoSaldo(token) {
+    const { data } = await db.rpc('info_saldo', { p_negocio: negocio, p_token: token || null });
+    return data && data.con_saldo ? data : null;
+  }
+  function avisoVale(res, err) {
+    const caja = $('t-vale');
+    caja.innerHTML = '';
+    const b = document.createElement('b');
+    if (err) {
+      caja.classList.add('mal');
+      b.textContent = 'No se pudo sumar este ticket';
+      caja.append(b, mensaje(err));
+    } else {
+      caja.classList.remove('mal');
+      b.textContent = '+ ' + solesExactos(res.sumado) + ' sumados a tu saldo';
+      const partes = [];
+      if (res.sellos_nuevos > 0) partes.push(res.sellos_nuevos === 1 ? '¡Ganaste 1 sello!' : '¡Ganaste ' + res.sellos_nuevos + ' sellos!');
+      if (res.premios_nuevos > 0) partes.push('¡Y completaste tu tarjeta: tienes un premio!');
+      caja.append(b, partes.join(' '));
+    }
+    caja.classList.add('visible');
+  }
+  async function canjearVale(token) {
+    const vale = valePendiente;
+    valePendiente = null;
+    const { data, error: err } = await db.rpc('canjear_vale', { p_token: token, p_vale: vale });
+    if (err && /no encontrada/i.test(err.message || '')) { valePendiente = vale; return; } // sin tarjeta aún: se suma al crearla
+    avisoVale(data, err);
+    history.replaceState(null, '', enlaceTarjeta(token));
+  }
+
   const ICONO_SELLO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
   // ===== Registro =====
@@ -233,8 +281,10 @@
     $('texto-acepto').textContent = 'Acepto que ' + data.negocio + ' guarde mi DNI, nombre y celular solo para mi tarjeta de sellos.';
     const reglas = $('reg-reglas');
     reglas.innerHTML = '';
+    const conSaldo = await infoSaldo(null);
     const lineas = [
-      data.por_unidad ? ['Cada helado', ' = 1 sello.'] : ['Cada compra de ' + soles(data.monto_minimo) + ' o más', ' = 1 sello (máximo 1 por día).'],
+      ...(conSaldo && valePendiente ? [['Tu ticket suma ' + solesExactos(Number(valePendiente.split('.')[1]) / 100) + '.', ' Crea tu tarjeta y se agregan a tu saldo.']] : []),
+      data.por_unidad ? ['Cada helado', ' = 1 sello.'] : conSaldo ? ['Cada ' + soles(data.monto_minimo) + ' en compras', ' = 1 sello. Escanea el QR de tu ticket para sumar tu saldo.'] : ['Cada compra de ' + soles(data.monto_minimo) + ' o más', ' = 1 sello (máximo 1 por día).'],
       ['Con ' + data.meta + ' sellos', ' ganas ' + data.premio_texto + '.'],
       ['Tus sellos no vencen.', '']
     ];
@@ -248,6 +298,35 @@
     mostrar('registro');
   }
 
+  // «Ya tengo tarjeta»: el mismo formulario sirve para entrar con el DNI y el celular con que se creó la tarjeta.
+  let modoEntrar = false;
+  let tituloCrear = '';
+  function ponerModo(entrar) {
+    if (!modoEntrar) tituloCrear = $('reg-titulo').textContent;
+    modoEntrar = entrar;
+    error('reg-error', '');
+    $('reg-titulo').textContent = entrar ? 'Entra a tu tarjeta' : tituloCrear;
+    $('reg-sub').textContent = entrar ? 'Escribe el DNI y el celular con los que la creaste.' : 'Créala en un minuto. No necesitas instalar nada.';
+    $('reg-reglas').classList.toggle('oculto', entrar);
+    $('caja-acepto').classList.toggle('oculto', entrar);
+    if (entrar) $('caja-nombre').classList.add('oculto');
+    $('btn-crear').textContent = entrar ? 'Entrar a mi tarjeta' : 'Crear mi tarjeta';
+    $('cambio-texto').textContent = entrar ? '¿Aún no tienes tarjeta?' : '¿Ya tienes tarjeta?';
+    $('btn-cambio').textContent = entrar ? 'Crear mi tarjeta' : 'Entrar a mi tarjeta';
+  }
+  $('btn-cambio').addEventListener('click', () => ponerModo(!modoEntrar));
+  async function entrar(dni, celular) {
+    $('btn-crear').disabled = true;
+    $('btn-crear').textContent = 'Buscando tu tarjeta…';
+    const { data, error: err } = await db.rpc('entrar_tarjeta', { p_negocio: negocio, p_dni: dni, p_celular: celular });
+    $('btn-crear').disabled = false;
+    $('btn-crear').textContent = 'Entrar a mi tarjeta';
+    if (err || !data || data.error || !data.token) return error('reg-error', err ? mensaje(err) : (data && data.error) || 'Algo salió mal. Inténtalo otra vez.');
+    guardarToken(data.token);
+    history.replaceState(null, '', enlaceTarjeta(data.token));
+    await pantallaTarjeta(data.token);
+  }
+
   $('dni').addEventListener('input', () => { $('dni').value = $('dni').value.replace(/\D/g, '').slice(0, 8); });
 
   $('form-registro').addEventListener('submit', async (e) => {
@@ -259,6 +338,7 @@
     const nombre = $('nombre').value.trim();
     if (!/^\d{8}$/.test(dni)) return error('reg-error', 'Escribe tu DNI de 8 dígitos.');
     if (!/^9\d{8}$/.test(celular.replace(/\D/g, '').replace(/^51(?=9\d{8}$)/, ''))) return error('reg-error', 'Escribe un celular de 9 dígitos que empiece con 9.');
+    if (modoEntrar) return entrar(dni, celular);
     if (pideNombre && nombre.length < 2) return error('reg-error', 'Escribe tu nombre.');
     if (!$('acepto').checked) return error('reg-error', 'Marca la casilla para aceptar el uso de tus datos.');
     $('btn-crear').disabled = true;
@@ -282,6 +362,7 @@
       $('nombre').focus();
       return;
     }
+    if (/ya tiene una tarjeta/i.test(res.error || '')) { ponerModo(true); return error('reg-error', 'Ese DNI ya tiene una tarjeta. Pulsa «Entrar a mi tarjeta» para abrirla con tu celular.'); }
     if (res.error || !res.token) return error('reg-error', res.error || 'Algo salió mal. Inténtalo otra vez.');
     guardarToken(res.token);
     history.replaceState(null, '', enlaceTarjeta(res.token));
@@ -291,6 +372,7 @@
   // ===== Tarjeta =====
   let qrDibujado = '';
   async function pantallaTarjeta(token) {
+    if (valePendiente) await canjearVale(token);
     const { data, error: err } = await db.rpc('ver_tarjeta', { p_token: token });
     if (err) {
       if (/no encontrada/i.test(err.message || '')) {
@@ -329,7 +411,15 @@
     const b = document.createElement('b');
     b.textContent = faltan + (faltan === 1 ? ' sello' : ' sellos');
     f.append('Te ', faltan === 1 ? 'falta ' : 'faltan ', b, ' para tu premio');
-    $('t-hoy').textContent = data.sello_hoy ? 'Hoy ya recibiste tu sello. ¡Vuelve otro día por el siguiente!' : '';
+    const conSaldo = await infoSaldo(token);
+    const s = $('t-saldo');
+    s.innerHTML = '';
+    if (conSaldo) {
+      const sb = document.createElement('b');
+      sb.textContent = solesExactos(conSaldo.saldo || 0);
+      s.append('Tu saldo: ', sb, ' · con ' + solesExactos(conSaldo.monto_minimo - (conSaldo.saldo || 0)) + ' más ganas otro sello');
+    }
+    $('t-hoy').textContent = !conSaldo && data.sello_hoy ? 'Hoy ya recibiste tu sello. ¡Vuelve otro día por el siguiente!' : '';
 
     const premios = $('t-premios');
     premios.innerHTML = '';
@@ -342,7 +432,7 @@
       premios.appendChild(div);
     }
 
-    $('t-reglas').textContent = data.por_unidad ? 'Cada helado te da 1 sello. Tus sellos no vencen.' : 'Cada compra de ' + soles(data.monto_minimo) + ' o más te da 1 sello (máximo 1 por día). Tus sellos no vencen.';
+    $('t-reglas').textContent = data.por_unidad ? 'Cada helado te da 1 sello. Tus sellos no vencen.' : conSaldo ? 'Escanea el QR de cada ticket el mismo día de tu compra: suma a tu saldo y cada ' + soles(data.monto_minimo) + ' te da 1 sello. Tu saldo y tus sellos no vencen.' : 'Cada compra de ' + soles(data.monto_minimo) + ' o más te da 1 sello (máximo 1 por día). Tus sellos no vencen.';
 
     const enlace = enlaceTarjeta(token);
     if (qrDibujado !== enlace) {
