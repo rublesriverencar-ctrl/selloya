@@ -91,6 +91,14 @@
   .error, .info { display: none; margin-top: 14px; padding: 12px 14px; border-radius: 12px; font-size: 14px; line-height: 1.45; }
   .error { background: var(--error-fondo); color: var(--error); }
   .error.visible { display: block; }
+  /* Escáner del QR del ticket */
+  .escaner { position: fixed; inset: 0; z-index: 20; background: #000; display: flex; flex-direction: column; }
+  .escaner video { flex: 1 1 auto; min-height: 0; width: 100%; object-fit: cover; }
+  .escaner .marco { position: absolute; left: 50%; top: 42%; width: min(68vw, 300px); aspect-ratio: 1; transform: translate(-50%, -50%); border: 3px solid var(--oro); border-radius: 22px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .45); pointer-events: none; }
+  .escaner .barra { flex: none; padding: 16px 22px calc(18px + env(safe-area-inset-bottom)); background: var(--fondo); text-align: center; }
+  .escaner .barra p { margin: 0 0 4px; font-size: 17px; }
+  .escaner .barra .nota { color: var(--suave); font-size: 14px; min-height: 20px; }
+  .escaner .barra button { margin-top: 12px; background: var(--tarjeta); color: var(--texto); border: 1px solid var(--borde); }
   .cambio { text-align: center; margin: 22px 0 0; color: var(--suave); font-size: 16px; }
   button.enlace { display: inline; width: auto; margin: 0; padding: 0; border: 0; background: none; color: var(--oro); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
   .vale { display: none; margin: 0 0 18px; padding: 14px 16px; border-radius: 14px; font-size: 16px; line-height: 1.45; text-align: center; border: 1px solid var(--oro); background: var(--oro-suave); }
@@ -174,6 +182,7 @@
         <p class="faltan" id="t-faltan"></p>
         <p class="saldo" id="t-saldo"></p>
         <p class="hoy" id="t-hoy"></p>
+        <button type="button" id="btn-escanear" class="oculto">Escanear mi ticket</button>
         <div id="t-premios"></div>
       </div>
       <div class="qr-caja">
@@ -186,6 +195,17 @@
     <div id="t-error" class="error" role="alert"></div>
   </section>
 </main>
+
+<!-- Escáner: la cámara lee el QR del ticket y suma la compra al saldo -->
+<div id="escaner" class="escaner oculto" role="dialog" aria-label="Escanear el QR del ticket">
+  <video id="esc-video" playsinline muted></video>
+  <div class="marco"></div>
+  <div class="barra">
+    <p>Apunta al QR de <b>Tarjeta de sellos</b> de tu ticket</p>
+    <p class="nota" id="esc-nota"></p>
+    <button type="button" id="esc-cerrar">Cancelar</button>
+  </div>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
@@ -264,6 +284,89 @@
     avisoVale(data, err);
     history.replaceState(null, '', enlaceTarjeta(token));
   }
+
+  // ===== Escáner del ticket =====
+  // Lee el QR con la cámara: con el lector del navegador si lo tiene, y si no con una librería que se baja solo entonces.
+  const LECTOR_QR = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+  let camara = null, leyendo = false;
+  // De lo que dice un QR saca el vale del ticket; null si es otro QR o de otro negocio.
+  function valeDeTexto(texto) {
+    const t = String(texto || '').trim();
+    if (FORMA_VALE.test(t)) return t;
+    try {
+      const u = new URL(t);
+      const v = u.searchParams.get('v') || '';
+      const n = (u.searchParams.get('n') || NEGOCIO_POR_DEFECTO).toLowerCase();
+      return FORMA_VALE.test(v) && n === negocio ? v : null;
+    } catch (e) { return null; }
+  }
+  function cargarLector() {
+    return new Promise((ok, mal) => {
+      if (window.jsQR) return ok();
+      const s = document.createElement('script');
+      s.src = LECTOR_QR; s.onload = ok; s.onerror = () => mal(new Error('sin lector'));
+      document.head.appendChild(s);
+    });
+  }
+  function cerrarEscaner() {
+    leyendo = false;
+    if (camara) { camara.getTracks().forEach((t) => t.stop()); camara = null; }
+    $('esc-video').srcObject = null;
+    $('escaner').classList.add('oculto');
+  }
+  async function abrirEscaner() {
+    error('t-error', '');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return error('t-error', 'Este navegador no puede usar la cámara. Abre la cámara de tu celular y apunta al QR del ticket.');
+    try {
+      camara = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+    } catch (e) {
+      return error('t-error', 'No se pudo abrir la cámara. Dale permiso a esta página, o abre la cámara de tu celular y apunta al QR del ticket.');
+    }
+    const video = $('esc-video');
+    video.srcObject = camara;
+    $('esc-nota').textContent = '';
+    $('escaner').classList.remove('oculto');
+    try { await video.play(); } catch (e) { /* algunos navegadores lo inician solos */ }
+    let detector = null;
+    if ('BarcodeDetector' in window) { try { detector = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { detector = null; } }
+    if (!detector) { try { await cargarLector(); } catch (e) { cerrarEscaner(); return error('t-error', 'No se pudo preparar el lector. Revisa tu internet, o abre la cámara de tu celular y apunta al QR del ticket.'); } }
+    const lienzo = document.createElement('canvas');
+    const lapiz = lienzo.getContext('2d', { willReadFrequently: true });
+    leyendo = true;
+    const paso = async () => {
+      if (!leyendo) return;
+      let texto = null;
+      if (video.readyState >= 2 && video.videoWidth) {
+        try {
+          if (detector) { const hallados = await detector.detect(video); if (hallados.length) texto = hallados[0].rawValue; }
+          else {
+            const escala = Math.min(1, 720 / Math.max(video.videoWidth, video.videoHeight));
+            lienzo.width = Math.round(video.videoWidth * escala); lienzo.height = Math.round(video.videoHeight * escala);
+            lapiz.drawImage(video, 0, 0, lienzo.width, lienzo.height);
+            const hallado = window.jsQR(lapiz.getImageData(0, 0, lienzo.width, lienzo.height).data, lienzo.width, lienzo.height);
+            if (hallado) texto = hallado.data;
+          }
+        } catch (e) { /* un cuadro que no se pudo leer: se intenta con el siguiente */ }
+      }
+      if (texto && leyendo) {
+        const vale = valeDeTexto(texto);
+        if (vale) {
+          cerrarEscaner();
+          valePendiente = vale;
+          const token = leerToken();
+          if (token) await pantallaTarjeta(token);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+        $('esc-nota').textContent = 'Ese QR no es el de sellos. En el ticket, es el que dice «Tarjeta de sellos».';
+      }
+      setTimeout(paso, 180);
+    };
+    paso();
+  }
+  $('btn-escanear').addEventListener('click', abrirEscaner);
+  $('esc-cerrar').addEventListener('click', cerrarEscaner);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') cerrarEscaner(); });
 
   const ICONO_SELLO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
@@ -419,6 +522,7 @@
       sb.textContent = solesExactos(conSaldo.saldo || 0);
       s.append('Tu saldo: ', sb, ' · con ' + solesExactos(conSaldo.monto_minimo - (conSaldo.saldo || 0)) + ' más ganas otro sello');
     }
+    $('btn-escanear').classList.toggle('oculto', !conSaldo);
     $('t-hoy').textContent = !conSaldo && data.sello_hoy ? 'Hoy ya recibiste tu sello. ¡Vuelve otro día por el siguiente!' : '';
 
     const premios = $('t-premios');
