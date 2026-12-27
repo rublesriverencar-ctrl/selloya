@@ -94,7 +94,7 @@
   /* Escáner del QR del ticket */
   .escaner { position: fixed; inset: 0; z-index: 20; background: #000; display: flex; flex-direction: column; }
   .escaner video { flex: 1 1 auto; min-height: 0; width: 100%; object-fit: cover; }
-  .escaner .marco { position: absolute; left: 50%; top: 42%; width: min(68vw, 300px); aspect-ratio: 1; transform: translate(-50%, -50%); border: 3px solid var(--oro); border-radius: 22px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .45); pointer-events: none; }
+  .escaner .marco { position: absolute; left: 50%; top: calc((100% - 150px) / 2); width: min(68vw, 300px); aspect-ratio: 1; transform: translate(-50%, -50%); border: 3px solid var(--oro); border-radius: 22px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .45); pointer-events: none; }
   .escaner .barra { flex: none; padding: 16px 22px calc(18px + env(safe-area-inset-bottom)); background: var(--fondo); text-align: center; }
   .escaner .barra p { margin: 0 0 4px; font-size: 17px; }
   .escaner .barra .nota { color: var(--suave); font-size: 14px; min-height: 20px; }
@@ -318,7 +318,9 @@
     error('t-error', '');
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return error('t-error', 'Este navegador no puede usar la cámara. Abre la cámara de tu celular y apunta al QR del ticket.');
     try {
-      camara = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+      camara = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+      // Enfoque continuo donde el celular lo permite: sin él, un QR cercano tarda en verse nítido.
+      try { await camara.getVideoTracks()[0].applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) { /* no todos lo tienen */ }
     } catch (e) {
       return error('t-error', 'No se pudo abrir la cámara. Dale permiso a esta página, o abre la cámara de tu celular y apunta al QR del ticket.');
     }
@@ -340,10 +342,12 @@
         try {
           if (detector) { const hallados = await detector.detect(video); if (hallados.length) texto = hallados[0].rawValue; }
           else {
-            const escala = Math.min(1, 720 / Math.max(video.videoWidth, video.videoHeight));
-            lienzo.width = Math.round(video.videoWidth * escala); lienzo.height = Math.round(video.videoHeight * escala);
-            lapiz.drawImage(video, 0, 0, lienzo.width, lienzo.height);
-            const hallado = window.jsQR(lapiz.getImageData(0, 0, lienzo.width, lienzo.height).data, lienzo.width, lienzo.height);
+            // Solo el cuadro central (donde está el marco), reducido: menos imagen que revisar y el QR más grande en ella.
+            const lado = Math.round(Math.min(video.videoWidth, video.videoHeight) * 0.8);
+            const tam = Math.min(lado, 520);
+            lienzo.width = lienzo.height = tam;
+            lapiz.drawImage(video, (video.videoWidth - lado) / 2, (video.videoHeight - lado) / 2, lado, lado, 0, 0, tam, tam);
+            const hallado = window.jsQR(lapiz.getImageData(0, 0, tam, tam).data, tam, tam, { inversionAttempts: 'dontInvert' });
             if (hallado) texto = hallado.data;
           }
         } catch (e) { /* un cuadro que no se pudo leer: se intenta con el siguiente */ }
@@ -360,7 +364,7 @@
         }
         $('esc-nota').textContent = 'Ese QR no es el de sellos. En el ticket, es el que dice «Tarjeta de sellos».';
       }
-      setTimeout(paso, 180);
+      (window.requestAnimationFrame || ((f) => setTimeout(f, 30)))(paso);
     };
     paso();
   }
@@ -523,6 +527,7 @@
       s.append('Tu saldo: ', sb, ' · con ' + solesExactos(conSaldo.monto_minimo - (conSaldo.saldo || 0)) + ' más ganas otro sello');
     }
     $('btn-escanear').classList.toggle('oculto', !conSaldo);
+    if (conSaldo && !('BarcodeDetector' in window)) cargarLector().catch(() => {}); // listo antes de pulsar el botón
     $('t-hoy').textContent = !conSaldo && data.sello_hoy ? 'Hoy ya recibiste tu sello. ¡Vuelve otro día por el siguiente!' : '';
 
     const premios = $('t-premios');
